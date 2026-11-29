@@ -120,11 +120,10 @@ This compression is **lossy**: smaller `keepRatio` values achieve higher compres
 │   ├── fft.hpp / fft.cpp         # Iterative 1D/2D FFT & IFFT, Hermitian symmetry, zigzag scan
 │   ├── rle.hpp / rle.cpp         # 3-mode RLE, varint headers, scaled float16 binary file I/O
 │   ├── stb_image.h               # Single-header image loader
-│   └── stb_image_write.h         # Single-header PNG writer
-├── desktop/
-│   ├── rle-fourier.xml           # FreeDesktop MIME type definition for .rle (RLEF magic header)
-│   └── rle-viewer.desktop.in     # Desktop launcher template for double-clicking .rle files
-└── DAA_seminarski.pdf            # Seminar paper documentation
+│   └── stb_image_write.h         # Single-header image writer
+└── desktop/
+    ├── rle-fourier.xml           # FreeDesktop MIME type definition for .rle (RLEF magic header)
+    └── rle-viewer.desktop.in     # Desktop launcher template for double-clicking .rle files
 ```
 
 ## Technologies Used
