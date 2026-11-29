@@ -10,6 +10,8 @@ main
 
 # Generated images and compressed files
 compressed*.png
+compressed*.jpg
+compressed*.jpeg
 compressed*.rle
 *.rle
 difference*.png

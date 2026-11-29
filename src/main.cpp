@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -113,7 +114,7 @@ void printChannelStats(const char* name, const RLE::EncodedChannel& encoded, siz
 }
 
 void compressImage(
-    const std::string& inputPng,
+    const std::string& inputPath,
     const std::string& outputRle,
     double keepRatio,
     std::vector<unsigned char>* outOriginalPixels = nullptr
@@ -122,10 +123,15 @@ void compressImage(
 
     int width = 0, height = 0, channels = 0;
 
-    // stbi_load returns an interleaved R, G, B pixel array for the entire image
-    unsigned char* image = stbi_load(inputPng.c_str(), &width, &height, &channels, 3);
+    // stbi_load decodes PNG, JPG/JPEG, BMP, TGA, GIF, PPM/PGM, etc. into interleaved R, G, B bytes
+    unsigned char* image = stbi_load(inputPath.c_str(), &width, &height, &channels, 3);
     if (!image) {
-        throw std::runtime_error("Failed to load image: " + inputPng);
+        const char* reason = stbi_failure_reason();
+        std::string msg = "Failed to load image: " + inputPath;
+        if (reason) {
+            msg += " (" + std::string(reason) + ")";
+        }
+        throw std::runtime_error(msg);
     }
 
     size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
@@ -168,12 +174,12 @@ void compressImage(
     double elapsedMs = std::chrono::duration<double, std::milli>(tEnd - tStart).count();
 
     size_t fullSpectrumCount = static_cast<size_t>(paddedWidth) * static_cast<size_t>(paddedHeight);
-    size_t inputFileBytes = getFileSize(inputPng);
+    size_t inputFileBytes = getFileSize(inputPath);
     size_t rleFileBytes = getFileSize(outputRle);
     size_t rawRgbBytes = pixelCount * 3;
     size_t fullFftBytes = 3 * RLE::rawByteSize(fullSpectrumCount);
 
-    std::cout << "Compressed " << inputPng << " (" << width << "x" << height
+    std::cout << "Compressed " << inputPath << " (" << width << "x" << height
               << ", keepRatio=" << keepRatio << ") -> " << outputRle
               << " in " << std::fixed << std::setprecision(1) << elapsedMs << " ms\n";
     printChannelStats("R", compressed.R, fullSpectrumCount);
@@ -184,11 +190,11 @@ void compressImage(
     std::cout << "  Output size: " << (rleFileBytes / (1024.0 * 1024.0))
               << " MB (" << rleFileBytes << " bytes)\n";
     if (inputFileBytes > 0) {
-        double vsPngRatio = static_cast<double>(inputFileBytes) / rleFileBytes;
-        double vsPngSavings = (1.0 - static_cast<double>(rleFileBytes) / inputFileBytes) * 100.0;
-        std::cout << "  vs " << inputPng << " (" << (inputFileBytes / (1024.0 * 1024.0)) << " MB): "
-                  << vsPngRatio << "x (" << (vsPngSavings >= 0 ? "-" : "+")
-                  << std::fabs(vsPngSavings) << "%)\n";
+        double vsInputRatio = static_cast<double>(inputFileBytes) / rleFileBytes;
+        double vsInputSavings = (1.0 - static_cast<double>(rleFileBytes) / inputFileBytes) * 100.0;
+        std::cout << "  vs " << inputPath << " (" << (inputFileBytes / (1024.0 * 1024.0)) << " MB): "
+                  << vsInputRatio << "x (" << (vsInputSavings >= 0 ? "-" : "+")
+                  << std::fabs(vsInputSavings) << "%)\n";
     }
     std::cout << "  vs raw RGB (" << (rawRgbBytes / (1024.0 * 1024.0)) << " MB): "
               << (static_cast<double>(rawRgbBytes) / rleFileBytes) << "x\n";
@@ -257,19 +263,75 @@ void writeBinaryPpm(
     }
 }
 
+std::string getLowerExtension(const std::string& path) {
+    size_t slashPos = path.find_last_of("/\\");
+    size_t dotPos = path.find_last_of('.');
+    if (dotPos == std::string::npos || (slashPos != std::string::npos && dotPos < slashPos)) {
+        return "";
+    }
+
+    std::string ext = path.substr(dotPos);
+    for (char& c : ext) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return ext;
+}
+
+std::string writeOutputImage(
+    const std::string& outputPath,
+    int width,
+    int height,
+    const std::vector<unsigned char>& rgb,
+    int jpegQuality
+) {
+    std::string ext = getLowerExtension(outputPath);
+    if (ext == ".png") {
+        if (!stbi_write_png(outputPath.c_str(), width, height, 3, rgb.data(), width * 3)) {
+            throw std::runtime_error("Failed to write PNG image: " + outputPath);
+        }
+        return "PNG";
+    }
+    if (ext == ".jpg" || ext == ".jpeg") {
+        if (!stbi_write_jpg(outputPath.c_str(), width, height, 3, rgb.data(), jpegQuality)) {
+            throw std::runtime_error("Failed to write JPEG image: " + outputPath);
+        }
+        return "JPEG";
+    }
+    if (ext == ".bmp") {
+        if (!stbi_write_bmp(outputPath.c_str(), width, height, 3, rgb.data())) {
+            throw std::runtime_error("Failed to write BMP image: " + outputPath);
+        }
+        return "BMP";
+    }
+    if (ext == ".tga") {
+        if (!stbi_write_tga(outputPath.c_str(), width, height, 3, rgb.data())) {
+            throw std::runtime_error("Failed to write TGA image: " + outputPath);
+        }
+        return "TGA";
+    }
+    if (ext == ".ppm") {
+        writeBinaryPpm(outputPath, width, height, rgb);
+        return "PPM";
+    }
+
+    throw std::runtime_error(
+        "Unsupported output image format '" + ext +
+        "' (supported: .png, .jpg, .jpeg, .bmp, .tga, .ppm)"
+    );
+}
+
 void decompressImage(
     const std::string& inputRle,
-    const std::string& outputPng,
-    std::vector<unsigned char>* outReconstructedPixels = nullptr
+    const std::string& outputPath,
+    std::vector<unsigned char>* outReconstructedPixels = nullptr,
+    int jpegQuality = 90
 ) {
     int width = 0, height = 0;
     double decodeMs = 0.0;
     std::vector<unsigned char> output = decodeToRgbBuffer(inputRle, width, height, &decodeMs);
 
     auto tWriteStart = std::chrono::steady_clock::now();
-    if (!stbi_write_png(outputPng.c_str(), width, height, 3, output.data(), width * 3)) {
-        throw std::runtime_error("Failed to write image: " + outputPng);
-    }
+    std::string format = writeOutputImage(outputPath, width, height, output, jpegQuality);
     auto tWriteEnd = std::chrono::steady_clock::now();
     double writeMs = std::chrono::duration<double, std::milli>(tWriteEnd - tWriteStart).count();
 
@@ -277,10 +339,10 @@ void decompressImage(
         *outReconstructedPixels = std::move(output);
     }
 
-    std::cout << "Decompressed " << inputRle << " -> " << outputPng
+    std::cout << "Decompressed " << inputRle << " -> " << outputPath
               << " (" << width << "x" << height << ") | decode: "
               << std::fixed << std::setprecision(1) << decodeMs
-              << " ms, PNG write: " << writeMs << " ms\n";
+              << " ms, " << format << " write: " << writeMs << " ms\n";
 }
 
 void viewImage(const std::string& inputRle) {
@@ -366,15 +428,24 @@ double parseKeepRatio(const char* arg) {
     return value;
 }
 
+int parseJpegQuality(const char* arg) {
+    char* end = nullptr;
+    long value = std::strtol(arg, &end, 10);
+    if (!end || *end != '\0' || value < 1 || value > 100) {
+        throw std::runtime_error("Invalid jpegQuality (expected an integer in [1, 100]): " + std::string(arg));
+    }
+    return static_cast<int>(value);
+}
+
 void printUsage(const char* prog) {
     std::cout << "Usage:\n"
-              << "  " << prog << " [keepRatio]                                   "
+              << "  " << prog << " [keepRatio]                                             "
               << "Round-trip input.png -> compressed.rle -> compressed.png (default keepRatio=0.1)\n"
-              << "  " << prog << " compress <input.png> <output.rle> [keepRatio] "
-              << "Compress image to RLE Fourier format\n"
-              << "  " << prog << " decompress <input.rle> <output.png>           "
-              << "Decompress RLE Fourier file to PNG\n"
-              << "  " << prog << " view <input.rle>                              "
+              << "  " << prog << " compress <input-image> <output.rle> [keepRatio]         "
+              << "Compress image (PNG/JPG/JPEG/BMP/TGA/GIF/PPM) to RLE Fourier format\n"
+              << "  " << prog << " decompress <input.rle> <output-image> [jpegQuality]     "
+              << "Decompress .rle to PNG/JPG/JPEG/BMP/TGA/PPM (default jpegQuality=90)\n"
+              << "  " << prog << " view <input.rle>                                        "
               << "Decode in memory and open immediately in image viewer\n";
 }
 
@@ -405,11 +476,12 @@ int main(int argc, char* argv[]) {
         }
 
         if (cmd == "decompress") {
-            if (argc != 4) {
+            if (argc < 4 || argc > 5) {
                 printUsage(argv[0]);
                 return 1;
             }
-            decompressImage(argv[2], argv[3]);
+            int jpegQuality = (argc == 5) ? parseJpegQuality(argv[4]) : 90;
+            decompressImage(argv[2], argv[3], nullptr, jpegQuality);
             return 0;
         }
 

@@ -18,19 +18,24 @@ This builds the `./fft_compression` executable.
 
 ### Commands
 
+Supported input formats: **PNG, JPG/JPEG, BMP, TGA, GIF, binary PPM/PGM** (`stb_image`).
+Supported output formats for `decompress`: **PNG, JPG/JPEG, BMP, TGA, PPM** (detected automatically from the file extension).
+
 - **Compress an image to `.rle`** (`keepRatio` in `(0, 1]`, default `0.1`; lower = smaller file, higher = better quality):
   ```bash
   ./fft_compression compress input.png compressed.rle 0.05
+  ./fft_compression compress photo.jpg photo.rle 0.05
   ```
 
-- **View a compressed `.rle` image directly** (decodes in memory via 2D IFFT and opens in the image viewer without saving a PNG):
+- **View a compressed `.rle` image directly** (decodes in memory via 2D IFFT and opens in the image viewer without saving a PNG/JPG):
   ```bash
   ./fft_compression view compressed.rle
   ```
 
-- **Decompress `.rle` back to PNG**:
+- **Decompress `.rle` back to PNG, JPG/JPEG, BMP, TGA, or PPM** (optional `jpegQuality` in `1–100`, default `90`, applies when writing `.jpg`/`.jpeg`):
   ```bash
   ./fft_compression decompress compressed.rle restored.png
+  ./fft_compression decompress compressed.rle restored.jpg 90
   ```
 
 - **Run a round-trip benchmark on `input.png`** (compresses to `compressed.rle`, decompresses to `compressed.png`, and prints size ratios, timings, MSE, and PSNR):
@@ -98,7 +103,7 @@ The three RGB channels are processed in parallel using `std::async`:
 1. Read the `RLEF` binary file and RLE-decode each channel in parallel.
 2. Invert the frequency zigzag scan and reconstruct the full 2D spectrum using Hermitian complex conjugation.
 3. Run the iterative 2D inverse FFT, crop back to `width × height`, and clamp/round to 8-bit RGB `[0, 255]`.
-4. For `decompress`, write the reconstructed PNG via `stb_image_write`. For `view`, write an uncompressed binary PPM (`P6`) to `/tmp` (~1–2 ms, skipping PNG encoding), open it in Eye of GNOME (`eog`, with `xdg-open` fallback), and remove the temporary file on close.
+4. For `decompress`, write the reconstructed image in the requested format (`.png`, `.jpg`/`.jpeg`, `.bmp`, `.tga`, or `.ppm`) via `stb_image_write` / binary PPM. For `view`, write an uncompressed binary PPM (`P6`) to `/tmp` (~1–2 ms, skipping PNG/JPEG encoding), open it in Eye of GNOME (`eog`, with `xdg-open` fallback), and remove the temporary file on close.
 
 This compression is **lossy**: smaller `keepRatio` values achieve higher compression ratios at the cost of lower PSNR and softer high-frequency detail, while larger values preserve sharper detail in larger files.
 
@@ -127,5 +132,5 @@ This compression is **lossy**: smaller `keepRatio` values achieve higher compres
 
 - **C++17 & Standard Library**: `std::vector`, `std::nth_element`, `std::async` (`-pthread`), `<chrono>`, `<cmath>`, `<fstream>`.
 - **Custom `Complex`, `FFT`, and `RLE` implementations**: Written from scratch for complex arithmetic, iterative 1D/2D FFT & IFFT, Hermitian half-spectrum handling, frequency zigzag scanning, IEEE 754 `float16` conversion, and Run-Length Encoding.
-- **stb_image.h / stb_image_write.h**: Image loading and PNG export.
+- **stb_image.h / stb_image_write.h**: Multi-format image loading (PNG, JPG/JPEG, BMP, TGA, GIF, PPM) and export (PNG, JPG/JPEG, BMP, TGA).
 - **FreeDesktop MIME & `.desktop` integration**: Optional click-to-open `.rle` viewing on Linux (`update-mime-database`, `xdg-mime`, `eog` / `xdg-open`).
