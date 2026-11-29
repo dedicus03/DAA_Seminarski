@@ -38,10 +38,10 @@ Supported output formats for `decompress`: **PNG, JPG/JPEG, BMP, TGA, PPM** (det
   ./fft_compression decompress compressed.rle restored.jpg 90
   ```
 
-- **Run a round-trip benchmark on `input.png`** (compresses to `compressed.rle`, decompresses to `compressed.png`, and prints size ratios, timings, MSE, and PSNR):
+- **Run a round-trip benchmark on any image** (compresses to `compressed.rle`, decompresses to `compressed.png`, and prints size ratios, timings, MSE, and PSNR):
   ```bash
-  ./fft_compression        # default keepRatio = 0.1
-  ./fft_compression 0.05   # custom keepRatio
+  ./fft_compression benchmark photo.png        # default keepRatio = 0.1
+  ./fft_compression benchmark photo.png 0.05   # custom keepRatio
   ```
 
 ### Optional: Linux Click-to-Open Desktop Integration

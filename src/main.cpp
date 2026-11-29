@@ -439,23 +439,20 @@ int parseJpegQuality(const char* arg) {
 
 void printUsage(const char* prog) {
     std::cout << "Usage:\n"
-              << "  " << prog << " [keepRatio]                                             "
-              << "Round-trip input.png -> compressed.rle -> compressed.png (default keepRatio=0.1)\n"
-              << "  " << prog << " compress <input-image> <output.rle> [keepRatio]         "
-              << "Compress image (PNG/JPG/JPEG/BMP/TGA/GIF/PPM) to RLE Fourier format\n"
-              << "  " << prog << " decompress <input.rle> <output-image> [jpegQuality]     "
+              << "  " << prog << " compress <input-image> <output.rle> [keepRatio]     "
+              << "Compress image (PNG/JPG/JPEG/BMP/TGA/GIF/PPM) to RLE Fourier format (default keepRatio=0.1)\n"
+              << "  " << prog << " decompress <input.rle> <output-image> [jpegQuality] "
               << "Decompress .rle to PNG/JPG/JPEG/BMP/TGA/PPM (default jpegQuality=90)\n"
-              << "  " << prog << " view <input.rle>                                        "
-              << "Decode in memory and open immediately in image viewer\n";
+              << "  " << prog << " view <input.rle>                                    "
+              << "Decode in memory and open immediately in image viewer\n"
+              << "  " << prog << " benchmark <input-image> [keepRatio]                 "
+              << "Round-trip to compressed.rle / compressed.png and report MSE & PSNR\n";
 }
 
 int main(int argc, char* argv[]) {
     try {
         if (argc == 1) {
-            std::vector<unsigned char> original, reconstructed;
-            compressImage("input.png", "compressed.rle", 0.1, &original);
-            decompressImage("compressed.rle", "compressed.png", &reconstructed);
-            printQualityMetrics(original, reconstructed);
+            printUsage(argv[0]);
             return 0;
         }
 
@@ -494,10 +491,14 @@ int main(int argc, char* argv[]) {
             return 0;
         }
 
-        if (argc == 2) {
-            double keepRatio = parseKeepRatio(argv[1]);
+        if (cmd == "benchmark") {
+            if (argc < 3 || argc > 4) {
+                printUsage(argv[0]);
+                return 1;
+            }
+            double keepRatio = (argc == 4) ? parseKeepRatio(argv[3]) : 0.1;
             std::vector<unsigned char> original, reconstructed;
-            compressImage("input.png", "compressed.rle", keepRatio, &original);
+            compressImage(argv[2], "compressed.rle", keepRatio, &original);
             decompressImage("compressed.rle", "compressed.png", &reconstructed);
             printQualityMetrics(original, reconstructed);
             return 0;
