@@ -5,7 +5,7 @@
             "name": "Debug FFT Image Compression",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/izvrsni",
+            "program": "${workspaceFolder}/fft_compression",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",

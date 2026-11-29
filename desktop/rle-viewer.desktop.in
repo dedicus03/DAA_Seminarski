@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=FFT RLE Image Viewer
+Comment=Fast 2D IFFT viewer for FFT + RLE compressed images (.rle)
+Exec="@EXEC_PATH@" view %f
+MimeType=application/x-rle-fourier;
+Terminal=false
+NoDisplay=false
+Categories=Graphics;Viewer;
+Icon=image-x-generic

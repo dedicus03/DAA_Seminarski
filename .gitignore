@@ -3,14 +3,15 @@
 *.obj
 
 # Executables
-projekat
 fft_compression
 main
 *.exe
 *.out
 
-# Generated images
-kompresovana*.png
+# Generated images and compressed files
+compressed*.png
+compressed*.rle
+*.rle
 difference*.png
 output*.png
 
