@@ -68,9 +68,9 @@ make clean
 
 ## Example Results
 
-Measured on `input.png` (`1774 × 887`, `2.38 MiB` PNG / `4.50 MiB` raw RGB / `96.00 MiB` full 2D FFT spectrum):
+Measured on a `1774 × 887` sample image (`2.38 MiB` PNG / `4.50 MiB` raw RGB / `96.00 MiB` full 2D FFT spectrum):
 
-| `keepRatio` | `.rle` File Size | vs. `input.png` (`2.38 MiB`) | vs. Raw RGB (`4.50 MiB`) | vs. Full FFT (`96 MiB`) | Compress | Decode (IFFT) | Quality (PSNR / MSE) |
+| `keepRatio` | `.rle` File Size | vs. Sample PNG (`2.38 MiB`) | vs. Raw RGB (`4.50 MiB`) | vs. Full FFT (`96 MiB`) | Compress | Decode (IFFT) | Quality (PSNR / MSE) |
 |---:|---:|---:|---:|---:|---:|---:|---|
 | `0.10` (10%) | `1.48 MiB` (`1,552,946 B`) | **1.61×** (`-37.81%`) | **3.04×** | **64.82×** | ~`0.45 s` | ~`0.40 s` | `31.24 dB` (`MSE 48.82`) |
 | `0.05` (5%) | `0.74 MiB` (`780,366 B`) | **3.20×** (`-68.75%`) | **6.05×** | **128.99×** | ~`0.45 s` | ~`0.40 s` | `28.93 dB` (`MSE 83.20`) |
@@ -124,7 +124,6 @@ This compression is **lossy**: smaller `keepRatio` values achieve higher compres
 ├── desktop/
 │   ├── rle-fourier.xml           # FreeDesktop MIME type definition for .rle (RLEF magic header)
 │   └── rle-viewer.desktop.in     # Desktop launcher template for double-clicking .rle files
-├── input.png                     # Sample input image
 └── DAA_seminarski.pdf            # Seminar paper documentation
 ```
 
